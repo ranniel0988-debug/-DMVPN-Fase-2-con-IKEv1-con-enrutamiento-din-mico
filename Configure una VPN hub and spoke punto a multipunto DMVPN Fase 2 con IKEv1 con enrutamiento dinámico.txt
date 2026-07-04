@@ -1,0 +1,154 @@
+4. Scripts de Configuración
+4.1 Router Central (HUB_R1)
+El Hub configura su túnel mGRE sin especificar un destino, permitiendo el registro de los Spokes a través de NHRP, y asegura que será el DR (Designated Router) de OSPF al fijar la prioridad en 255.
+hostname HUB_R1
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+crypto isakmp key VPN_Secreta123 address 0.0.0.0
+!
+crypto ipsec transform-set TS_DMVPN esp-aes 256 esp-sha-hmac
+ mode transport
+!
+crypto ipsec profile PERFIL_DMVPN
+ set transform-set TS_DMVPN
+!
+interface Tunnel0
+ ip address 172.16.0.1 255.255.255.0
+ no ip redirects
+ ip nhrp network-id 1
+ ip ospf network broadcast
+ ip ospf priority 255
+ tunnel source GigabitEthernet0/0
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PERFIL_DMVPN
+!
+interface GigabitEthernet0/0
+ description Conexion_al_ISP
+ ip address 10.8.89.250 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1.10
+ description Gateway_VLAN_10
+ encapsulation dot1Q 10
+ ip address 10.8.89.1 255.255.255.224
+!
+interface GigabitEthernet0/1.20
+ description Gateway_VLAN_20
+ encapsulation dot1Q 20
+ ip address 10.8.89.33 255.255.255.224
+!
+interface GigabitEthernet0/1
+ no shutdown
+!
+router ospf 1
+ router-id 1.1.1.1
+ network 10.8.89.0 0.0.0.63 area 0
+ network 172.16.0.0 0.0.0.255 area 0
+!
+ip route 0.0.0.0 0.0.0.0 10.8.89.249
+
+4.2 Router Sucursal 1 (SPOKE1_R2)
+Los Spokes utilizan mapeo estático NHRP (nhs) para encontrar al Hub (172.16.0.1) a través de la IP pública 10.8.89.250.
+hostname SPOKE1_R2
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+crypto isakmp key VPN_Secreta123 address 10.8.89.250
+!
+crypto ipsec transform-set TS_DMVPN esp-aes 256 esp-sha-hmac
+ mode transport
+!
+crypto ipsec profile PERFIL_DMVPN
+ set transform-set TS_DMVPN
+!
+interface Tunnel0
+ ip address 172.16.0.2 255.255.255.0
+ no ip redirects
+ ip nhrp network-id 1
+ ip nhrp nhs 172.16.0.1 nbma 10.8.89.250 multicast
+ ip ospf network broadcast
+ ip ospf priority 0
+ tunnel source GigabitEthernet0/0
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PERFIL_DMVPN
+!
+interface GigabitEthernet0/0
+ description Conexion_al_ISP
+ ip address 10.8.89.254 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1.10
+ description Gateway_VLAN_10
+ encapsulation dot1Q 10
+ ip address 10.8.89.65 255.255.255.224
+!
+interface GigabitEthernet0/1.20
+ description Gateway_VLAN_20
+ encapsulation dot1Q 20
+ ip address 10.8.89.97 255.255.255.224
+!
+interface GigabitEthernet0/1
+ no shutdown
+!
+router ospf 1
+ router-id 2.2.2.2
+ network 10.8.89.64 0.0.0.63 area 0
+ network 172.16.0.0 0.0.0.255 area 0
+!
+ip route 0.0.0.0 0.0.0.0 10.8.89.253
+
+4.3 Router Sucursal 2 (SPOKE2_R3)
+hostname SPOKE2_R3
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+crypto isakmp key VPN_Secreta123 address 10.8.89.250
+!
+crypto ipsec transform-set TS_DMVPN esp-aes 256 esp-sha-hmac
+ mode transport
+!
+crypto ipsec profile PERFIL_DMVPN
+ set transform-set TS_DMVPN
+!
+interface Tunnel0
+ ip address 172.16.0.3 255.255.255.0
+ no ip redirects
+ ip nhrp network-id 1
+ ip nhrp nhs 172.16.0.1 nbma 10.8.89.250 multicast
+ ip ospf network broadcast
+ ip ospf priority 0
+ tunnel source GigabitEthernet0/0
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PERFIL_DMVPN
+!
+interface GigabitEthernet0/0
+ description Conexion_al_ISP
+ ip address 10.8.89.246 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1.10
+ description Gateway_VLAN_10
+ encapsulation dot1Q 10
+ ip address 10.8.89.129 255.255.255.224
+!
+interface GigabitEthernet0/1.20
+ description Gateway_VLAN_20
+ encapsulation dot1Q 20
+ ip address 10.8.89.161 255.255.255.224
+!
+interface GigabitEthernet0/1
+ no shutdown
+!
+router ospf 1
+ router-id 3.3.3.3
+ network 10.8.89.128 0.0.0.63 area 0
+ network 172.16.0.0 0.0.0.255 area 0
+!
+ip route 0.0.0.0 0.0.0.0 10.8.89.245
